@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Фишинг үү, жинхэнэ үү?</title>
+<meta name="claude:search" content="Социал инженерчлэл, фишингийг таних монгол хэл дээрх асуулт хариултын тоглоом. Тоглогч мессеж бүрийг хуурамч эсвэл жинхэнэ гэж ялгаж, ашигласан сэтгэл зүйн аргын тайлбар уншина.">
+<style>
+:root{--bg:#e8eef5;--card:#fff;--ink:#142238;--mute:#55657c;--line:#b8c6d8;--act:#1d4ed8;--ok:#0f7a4a;--bad:#b4232f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1726;--card:#18253a;--ink:#e8eef7;--mute:#9fb0c8;--line:#34476a;--act:#4776e6;--ok:#4fd093;--bad:#ff7d86;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1726;--card:#18253a;--ink:#e8eef7;--mute:#9fb0c8;--line:#34476a;--act:#4776e6;--ok:#4fd093;--bad:#ff7d86;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:24px 16px}
+h1{font-size:1.7rem;line-height:1.2}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:4px 18px 18px 18px;padding:16px;overflow-wrap:anywhere}
+.from{color:var(--mute);font-size:.9rem;border-bottom:1px solid var(--line);padding-bottom:8px}
+.row{display:flex;gap:10px;margin:16px 0}
+button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:10px;border:2px solid var(--act);background:var(--act);color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+small{color:var(--mute)}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<script>
+// [from, text, isFake, method, explanation]
+const Q=[
+["security@bank-mn.verify-login.example","Таны данс 10 минутын дараа хаагдана! Доорх холбоосоор орж нууц үгээ яаралтай баталгаажуулна уу.",1,"Яаруулах, айлгах","Айсан хүн бодож амжилгүй үйлддэг. Хаяг нь ч сэжигтэй байна."],
+["Сургуулийн номын сан","Сануулга: таны авсан номыг буцаах хугацаа энэ баасан гаригт дуусна. Номоо номын санд авчирч өгнө үү.",0,"Энгийн сануулга","Нууц үг, мөнгө, холбоос дээр дарахыг шаардаагүй."],
+["Үл мэдэгдэх дугаар","IT хэлтсээс байна. Сервер засварлаж байгаа тул нууц үгээ энэ дугаарт илгээгээрэй.",1,"Эрх мэдэлд итгүүлэх","Жинхэнэ IT ажилтан нууц үгийг чинь асуух ёсгүй."],
+["promo@free-gift.example","Баяр хүргэе! Та шинэ утас хожлоо. Хүргэлтийн 5000₮-ийг картаараа төлөөд аваарай.",1,"Шагналаар татах","Оролцоогүй сугалаанд хожихгүй. Зорилго нь картын мэдээлэл авах."],
+["Багш (ангийн группт)","Маргаашийн лекц 302 тоотод болно. Цаг хэвээрээ.",0,"Энгийн мэдээлэл","Таниас ямар ч мэдээлэл, үйлдэл нэхээгүй. Эргэлзвэл багшаас шууд асууж болно."],
+["no-reply@faceb00k-help.example","Таны хаягаар өөр төхөөрөмжөөс нэвтэрсэн байна. Энд дарж хамгаална уу.",1,"Анхаарал сулрахыг ашиглах","“o” үсгийн оронд тэг (0) бичсэн байна."],
+["Найзын чинь хаяг","Яаралтай 100,000₮ шилжүүлээч, утас эвдэрчихсэн, залгаж болохгүй. Энэ өөр данс руу хийгээрэй.",1,"Итгэл, өрөвдөх сэтгэл","Хаяг нь хакердуулсан байж болно. Өөр сувгаар холбогдож шалга."],
+["survey@class-form.example","Ангийнхан чинь бүгд бөглөчихлөө, ганц чи үлдлээ. Сургуулийн нэр, нууц үгээрээ нэвтэрч бөглөнө үү.",1,"Олныг дагуулах (конформизм)","Бусдаас хоцрохгүй гэсэн мэдрэмжийг ашиглаж нууц үг авах гэсэн."]
+];
+const app=document.getElementById('app');let i=0,score=0;
+function start(){i=0;score=0;app.innerHTML=`<h1>Фишинг үү, жинхэнэ үү?</h1><p>${Q.length} мессеж ирнэ. Хакерын урхийг сэтгэл зүйн аргаар нь таниарай. Бүх жишээ зохиомол.</p><div class="row"><button onclick="show()">Тоглож эхлэх</button></div>`}
+function show(){const q=Q[i];app.innerHTML=`<p><small>Асуулт ${i+1} / ${Q.length}</small></p><div class="msg"><div class="from">Илгээгч: ${q[0]}</div><p>${q[1]}</p></div><div class="row"><button onclick="pick(1)">Фишинг</button><button onclick="pick(0)">Жинхэнэ</button></div><div id="fb"></div>`}
+function pick(a){const q=Q[i],r=a===q[2];if(r)score++;app.querySelector('.row').remove();document.getElementById('fb').innerHTML=`<h2 class="${r?'ok':'bad'}">${r?'Зөв':'Буруу'}. Энэ бол ${q[2]?'фишинг':'жинхэнэ мессеж'}.</h2><p><b>${q[3]}.</b> ${q[4]}</p><div class="row"><button onclick="next()">${i<Q.length-1?'Дараагийн асуулт':'Дүнгээ харах'}</button></div>`}
+function next(){if(++i<Q.length)return show();app.innerHTML=`<h1>Та ${Q.length}-аас ${score} зөв хариуллаа</h1><p>${score>=7?'Маш сайн, та урхийг сайн таньж байна.':score>=5?'Сайн байна, гэхдээ анхаарах зүйл бий.':'Болгоомжтой байгаарай, дахиад нэг оролдоод үзээрэй.'}</p><p>Хамгаалах дүрэм: бүү яар, илгээгчийн хаягийг шалга, нууц үгээ хэнд ч бүү өг.</p><div class="row"><button onclick="start()">Дахин тоглох</button></div>`}
+start();
+</script>
+</body>
+</html>
